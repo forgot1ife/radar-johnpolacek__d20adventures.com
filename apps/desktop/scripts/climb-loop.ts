@@ -1233,6 +1233,7 @@ async function main() {
   const maxRounds = Math.max(1, Math.min(8, Number(opt("--rounds") ?? 3)))
   const maxTokens = Math.max(10_000, Number(opt("--budget") ?? 150_000))
   const maxCalls = Math.max(10, Number(opt("--max-calls") ?? 80))
+  const explicitMaxSteps = opt("--max") ? Math.max(4, Number(opt("--max"))) : undefined
   const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity" | "opencode"
   const modelName = opt("--model")
   const useWorktree = argv.includes("--worktree")
@@ -1241,6 +1242,12 @@ async function main() {
   const gateHoldout = argv.includes("--gate-holdout")
   const dryRun = argv.includes("--dry-run")
   const outDir = opt("--out") ? resolve(opt("--out")!) : mkdtempSync(join(tmpdir(), `d20-climb-${adventureId}-`))
+  // Under tight --max-calls budgets, bound steps per persona so all personas + at least one patch/retest fit inside the cap.
+  const perPersonaMaxSteps =
+    explicitMaxSteps ??
+    (maxCalls < personas.length * 35
+      ? Math.max(8, Math.min(30, Math.floor((maxCalls - (applyContent ? 14 : 0)) / Math.max(1, personas.length * 1.5))))
+      : 30)
 
   // Validate adventure pack loads cleanly before spending anything.
   const pack = loadPackFromRepo(root, adventureId)
@@ -1379,6 +1386,8 @@ async function main() {
             adventureId,
             "--persona",
             persona.id,
+            "--max",
+            String(perPersonaMaxSteps),
             "--judge",
             "--provider",
             provider,
