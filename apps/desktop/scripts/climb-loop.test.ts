@@ -629,6 +629,60 @@ describe("climb-loop scoring, battery, safety guards, keep/revert, retest, probe
       const probe = written[passed.promotedSceneIds[0]]
       assert.equal(probe.encounter, "the-crate")
       assert.deepEqual(probe.story?.turns, [1, 1])
+
+      // 3. crystallizeFailures prefers [reply:...] over intro [action:...] and skips runtime-error findings
+      const replyCand = crystallizeFailures(
+        sampleReport({
+          adventureId: "covert-cargo",
+          encounters: [
+            {
+              encounterId: "the-crate",
+              title: "The Crate",
+              rounds: 2,
+              turnOrders: [1],
+              offRailsRounds: 1,
+              findings: [],
+              contentGaps: [],
+              transcript: [
+                {
+                  turn: 1,
+                  lines: [
+                    "[action:lyra] Intro paragraph narration.",
+                    "[reply:lyra] Lyra tries to pry the crate open with a crowbar.",
+                  ],
+                },
+              ],
+            },
+          ],
+          findings: [
+            {
+              id: "f-err",
+              bucket: "engine-schema",
+              severity: "blocker",
+              source: "deterministic",
+              kind: "runtime-error",
+              encounterId: "the-crate",
+              summary: "transient failure",
+              suggestedAction: "fix",
+            },
+            {
+              id: "f-real",
+              bucket: "adventure-content",
+              severity: "blocker",
+              source: "judge",
+              kind: "against-notes",
+              encounterId: "the-crate",
+              summary: "Ignored padlock DC.",
+              suggestedAction: "Clarify lock note.",
+            },
+          ],
+        }),
+        "playtests/tmp.sqlite"
+      )
+      const keys = Object.keys(replyCand.sceneProbes)
+      assert.equal(keys.length, 1)
+      assert.ok(!keys[0].includes("runtime-error"))
+      assert.deepEqual(replyCand.sceneProbes[keys[0]].replies, ["Lyra tries to pry the crate open with a crowbar."])
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

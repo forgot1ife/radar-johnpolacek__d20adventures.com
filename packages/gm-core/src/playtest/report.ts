@@ -488,7 +488,10 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
   let seq = 1
   const nextId = () => `f-${seq++}`
 
-  for (const err of input.errors ?? []) {
+  const isEvalCapError = (msg: string) => msg.includes("eval cap reached:")
+  const realErrors = (input.errors ?? []).filter((err) => !isEvalCapError(err))
+
+  for (const err of realErrors) {
     findings.push({
       id: nextId(),
       bucket: "engine-schema",
@@ -744,7 +747,7 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
       stageDrops: input.cleanStats?.stageDrops ?? 0,
       repeats: repeats.length,
       deadContinues: input.deadContinues ?? 0,
-      errors: input.errors?.length ?? 0,
+      errors: realErrors.length,
       offRailsRounds,
       judgedRounds: judged.filter((j) => Boolean(j.verdict)).length,
       stalledEncounters: stalled.length,
@@ -756,7 +759,7 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
     unvisitedEncounters,
     encounters,
     findings: ranked,
-    errors: input.errors ?? [],
+    errors: realErrors,
     stageDropDetails: (input.cleanStats?.drops ?? []).slice(0, 50),
   }
 }

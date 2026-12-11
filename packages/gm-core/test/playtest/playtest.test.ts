@@ -333,6 +333,19 @@ describe("playtest report & triage", () => {
     assert.ok(kinds.has("silent-turn"))
     assert.ok(kinds.has("repeated-refused-action"))
     assert.ok(kinds.has("dead-continue"))
+
+    // Budget cap stops are not counted as game runtime-error blockers
+    const capReport = buildPlaytestReport({
+      runId: "cap-1",
+      adventureId: "test-adv",
+      artifacts,
+      turns: [t1Applied],
+      personaId: "faithful",
+      ended: "budget cap reached",
+      errors: ["continue: eval cap reached: 120712 of 120000 fresh tokens"],
+    })
+    assert.equal(capReport.metrics.errors, 0)
+    assert.equal(capReport.findings.filter((f) => f.kind === "runtime-error").length, 0)
   })
 })
 

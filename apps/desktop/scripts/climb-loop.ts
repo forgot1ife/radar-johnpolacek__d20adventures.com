@@ -460,14 +460,22 @@ export function crystallizeFailures(
 
   for (const f of ranked) {
     if (f.severity === "minor") continue
+    if (f.kind === "runtime-error" || f.kind === "judge-error") continue
     const enc = report.encounters.find((e) => e.encounterId === f.encounterId)
     const firstTurn = enc?.turnOrders[0] ?? 1
-    const replyLines = (enc?.transcript ?? [])
-      .flatMap((t) => t.lines)
-      .filter((l) => l.startsWith("[action:") || l.startsWith("[line:") || l.startsWith("[reply:"))
+    const rawLines = (enc?.transcript ?? []).flatMap((t) => t.lines)
+    const playerReplies = rawLines
+      .filter((l) => l.startsWith("[reply:"))
       .slice(0, 3)
       .map((l) => l.replace(/^\[[^\]]+\]\s*/, "").trim())
       .filter(Boolean)
+    const replyLines = playerReplies.length
+      ? playerReplies
+      : rawLines
+          .filter((l) => l.startsWith("[action:") || l.startsWith("[line:"))
+          .slice(0, 3)
+          .map((l) => l.replace(/^\[[^\]]+\]\s*/, "").trim())
+          .filter(Boolean)
 
     if (f.kind === "sycophancy" && f.quote) {
       const id = `cand-check-${prefix}${report.adventureId}-${f.encounterId}-${seq++}`
